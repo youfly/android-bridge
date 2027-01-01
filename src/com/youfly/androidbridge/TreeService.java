@@ -1,20 +1,32 @@
 package com.youfly.androidbridge;
 
 import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.GestureDescription;
+import android.graphics.Bitmap;
+import android.graphics.Path;
+import android.graphics.Rect;
+import android.os.Build;
+import android.util.Base64;
 import android.util.Log;
+import android.view.Display;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.util.ArrayDeque;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
- * Accessibility element-tree reader. On DUMP_TREE broadcast, walks the
- * active window and posts visible texts + bounds to ai-agent receiver
- * as {type:"tree_dump", pkg, nodes:[{text,desc,bounds}]}.
- * Read-only: no clicks, no gestures in v1.
+ * Accessibility control channel (ADB replacement):
+ * - dumpTree(): element tree (WeChat exposes none, kept for other apps)
+ * - tap/swipe: dispatchGesture blind coordinates
+ * - global: HOME / BACK
+ * - screenshot(): accessibility takeScreenshot -> base64 JPEG post
+ * - wake(): wake lock + dismiss keyguard via global action fallback
  */
 public class TreeService extends AccessibilityService {
     private static final String TAG = "AndroidBridge";
@@ -28,7 +40,6 @@ public class TreeService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        // passive: only dump on demand
     }
 
     @Override
@@ -39,6 +50,104 @@ public class TreeService extends AccessibilityService {
     public void onDestroy() {
         if (instance == this) instance = null;
         super.onDestroy();
+    }
+
+    public boolean tap(int x, int y) {
+        return gesture(x, y, x, y, 80);
+    }
+
+    public boolean longPress(int x, int y) {
+        return gesture(x, y, x, y, 900);
+    }
+
+    public boolean swipe(int x1, int y1, int x2, int y2, int ms) {
+        return gesture(x1, y1, x2, y2, ms);
+    }
+
+    private boolean gesture(int x1, int y1, int x2, int y2, int ms) {
+        Path path = new Path();
+        path.moveTo(x1, y1);
+        path.lineTo(x2, y2);
+        GestureDescription g = new GestureDescription.Builder()
+                .addStroke(new GestureDescription.StrokeDescription(path, 0, ms))
+                .build();
+        final CountDownLatch latch = new CountDownLatch(1);
+        final boolean[] ok = {false};
+        boolean dispatched = dispatchGesture(g,
+                new GestureResultCallback() {
+                    @Override
+                    public void onCompleted(GestureDescription d) {
+                        ok[0] = true;
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onCancelled(GestureDescription d) {
+                        latch.countDown();
+                    }
+                }, null);
+        if (!dispatched) return false;
+        try {
+            latch.await(3, TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {
+        }
+        return ok[0];
+    }
+
+    public boolean global(String action) {
+        if ("home".equals(action)) {
+            return performGlobalAction(GLOBAL_ACTION_HOME);
+        } else if ("back".equals(action)) {
+            return performGlobalAction(GLOBAL_ACTION_BACK);
+        }
+        return false;
+    }
+
+    public void screenshot(final String id) {
+        if (Build.VERSION.SDK_INT < 30) {
+            postResult(id, false, "screenshot unsupported");
+            return;
+        }
+        takeScreenshot(Display.DEFAULT_DISPLAY, getMainExecutor(),
+                new TakeScreenshotCallback() {
+                    @Override
+                    public void onSuccess(ScreenshotResult result) {
+                        try {
+                            Bitmap bmp = Bitmap.wrapHardwareBuffer(
+                                    result.getHardwareBuffer(),
+                                    result.getColorSpace());
+                            Bitmap copy = bmp.copy(Bitmap.Config.ARGB_8888, false);
+                            ByteArrayOutputStream out = new ByteArrayOutputStream();
+                            copy.compress(Bitmap.CompressFormat.JPEG, 80, out);
+                            JSONObject body = new JSONObject();
+                            body.put("type", "screenshot");
+                            body.put("id", id);
+                            body.put("jpeg_b64", Base64.encodeToString(
+                                    out.toByteArray(), Base64.NO_WRAP));
+                            Poster.post(TreeService.this, body);
+                        } catch (Exception e) {
+                            postResult(id, false, "screenshot encode: "
+                                    + e.getMessage());
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(int errorCode) {
+                        postResult(id, false, "screenshot error " + errorCode);
+                    }
+                });
+    }
+
+    public void postResult(String id, boolean ok, String msg) {
+        try {
+            JSONObject body = new JSONObject();
+            body.put("type", "cmd_result");
+            body.put("id", id);
+            body.put("ok", ok);
+            body.put("msg", msg);
+            Poster.post(this, body);
+        } catch (Exception ignored) {
+        }
     }
 
     public void dumpTree() {
@@ -61,7 +170,7 @@ public class TreeService extends AccessibilityService {
                     CharSequence desc = node.getContentDescription();
                     if ((text != null && text.length() > 0)
                             || (desc != null && desc.length() > 0)) {
-                        android.graphics.Rect r = new android.graphics.Rect();
+                        Rect r = new Rect();
                         node.getBoundsInScreen(r);
                         JSONObject o = new JSONObject();
                         o.put("text", text == null ? "" : text.toString());
