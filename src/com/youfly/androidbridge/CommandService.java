@@ -110,6 +110,10 @@ public class CommandService extends Service {
                             cmd.getInt("x2"), cmd.getInt("y2"),
                             cmd.optInt("ms", 300)), action);
                     break;
+                case "setclip":
+                    result(id, ts != null && ts.setClipboard(
+                            cmd.getString("text_b64")), action);
+                    break;
                 case "paste":
                     result(id, ts != null && ts.pasteFocused(), action);
                     break;
