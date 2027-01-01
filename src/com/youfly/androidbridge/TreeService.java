@@ -198,6 +198,107 @@ public class TreeService extends AccessibilityService {
                 });
     }
 
+    public interface BitmapCallback {
+        void onBitmap(Bitmap bmp);
+    }
+
+    public void screenshotBitmap(BitmapCallback cb) {
+        if (Build.VERSION.SDK_INT < 30) { cb.onBitmap(null); return; }
+        takeScreenshot(Display.DEFAULT_DISPLAY, getMainExecutor(),
+                new TakeScreenshotCallback() {
+                    @Override
+                    public void onSuccess(ScreenshotResult result) {
+                        try {
+                            Bitmap bmp = Bitmap.wrapHardwareBuffer(
+                                    result.getHardwareBuffer(),
+                                    result.getColorSpace());
+                            cb.onBitmap(bmp.copy(
+                                    Bitmap.Config.ARGB_8888, false));
+                        } catch (Exception e) {
+                            cb.onBitmap(null);
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(int errorCode) {
+                        cb.onBitmap(null);
+                    }
+                });
+    }
+
+    public void ocrFind(String id, String word, boolean tapIt) {
+        screenshotBitmap(bmp -> {
+            if (bmp == null) { postResult(id, false, "screenshot fail"); return; }
+            Ocr.recognize(bmp, hits -> {
+                Ocr.Hit hit = Ocr.find(hits, word);
+                try {
+                    JSONObject body = Ocr.resultJson(id, hit != null,
+                            hit != null ? "found" : "not found");
+                    if (hit != null) {
+                        body.put("x", hit.x);
+                        body.put("y", hit.y);
+                        if (tapIt) {
+                            new Thread(() -> tap(hit.x, hit.y)).start();
+                        }
+                    }
+                    Poster.post(this, body);
+                } catch (Exception ignored) {}
+            });
+        });
+    }
+
+    public void ocrTexts(String id, int[] region) {
+        screenshotBitmap(bmp -> {
+            if (bmp == null) { postResult(id, false, "screenshot fail"); return; }
+            Bitmap use = bmp;
+            int offX = 0, offY = 0;
+            if (region != null && region.length == 4) {
+                int x = Math.max(0, region[0]);
+                int y = Math.max(0, region[1]);
+                int w = Math.min(region[2], bmp.getWidth()) - x;
+                int h = Math.min(region[3], bmp.getHeight()) - y;
+                if (w > 0 && h > 0) {
+                    use = Bitmap.createBitmap(bmp, x, y, w, h);
+                    offX = x; offY = y;
+                }
+            }
+            final int fx = offX, fy = offY;
+            Ocr.recognize(use, hits -> {
+                for (Ocr.Hit hit : hits) { hit.x += fx; hit.y += fy; }
+                try {
+                    JSONObject body = Ocr.resultJson(id, true, "texts");
+                    body.put("hits", Ocr.hitsJson(hits));
+                    Poster.post(this, body);
+                } catch (Exception ignored) {}
+            });
+        });
+    }
+
+    public void waitText(String id, String word, int timeoutSec) {
+        new Thread(() -> {
+            long deadline = System.currentTimeMillis()
+                    + timeoutSec * 1000L;
+            while (System.currentTimeMillis() < deadline) {
+                final java.util.concurrent.CountDownLatch latch =
+                        new java.util.concurrent.CountDownLatch(1);
+                final boolean[] found = {false};
+                screenshotBitmap(bmp -> {
+                    if (bmp == null) { latch.countDown(); return; }
+                    Ocr.recognize(bmp, hits -> {
+                        found[0] = Ocr.find(hits, word) != null;
+                        latch.countDown();
+                    });
+                });
+                try { latch.await(5, TimeUnit.SECONDS); }
+                catch (InterruptedException ignored) {}
+                if (found[0]) { postResult(id, true, "found"); return; }
+                try { Thread.sleep(800); }
+                catch (InterruptedException ignored) {}
+            }
+            postResult(id, false, "timeout");
+        }).start();
+    }
+
     public void postResult(String id, boolean ok, String msg) {
         try {
             JSONObject body = new JSONObject();
