@@ -118,6 +118,30 @@ public class CommandService extends Service {
                     result(id, ts != null && ts.setTextFocused(
                             cmd.getString("text_b64")), action);
                     break;
+                case "ocr_find":
+                    if (ts != null) ts.ocrFind(id, cmd.getString("word"), false);
+                    else result(id, false, "no tree service");
+                    break;
+                case "tap_text":
+                    if (ts != null) ts.ocrFind(id, cmd.getString("word"), true);
+                    else result(id, false, "no tree service");
+                    break;
+                case "ocr_texts": {
+                    int[] region = null;
+                    org.json.JSONArray r = cmd.optJSONArray("region");
+                    if (r != null && r.length() == 4) {
+                        region = new int[]{r.getInt(0), r.getInt(1),
+                                r.getInt(2), r.getInt(3)};
+                    }
+                    if (ts != null) ts.ocrTexts(id, region);
+                    else result(id, false, "no tree service");
+                    break;
+                }
+                case "wait_text":
+                    if (ts != null) ts.waitText(id, cmd.getString("word"),
+                            cmd.optInt("timeout", 10));
+                    else result(id, false, "no tree service");
+                    break;
                 case "paste":
                     result(id, ts != null && ts.pasteFocused(), action);
                     break;
