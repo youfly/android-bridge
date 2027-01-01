@@ -94,6 +94,13 @@ public class TreeService extends AccessibilityService {
         return ok[0];
     }
 
+    public boolean pasteFocused() {
+        AccessibilityNodeInfo node = findFocus(
+                AccessibilityNodeInfo.FOCUS_INPUT);
+        if (node == null) return false;
+        return node.performAction(AccessibilityNodeInfo.ACTION_PASTE);
+    }
+
     public boolean global(String action) {
         if ("home".equals(action)) {
             return performGlobalAction(GLOBAL_ACTION_HOME);
