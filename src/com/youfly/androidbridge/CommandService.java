@@ -35,6 +35,12 @@ public class CommandService extends Service {
     }
 
     @Override
+    public void onDestroy() {
+        running = false;
+        super.onDestroy();
+    }
+
+    @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         startForeground(1, buildNotification());
         if (!running) {
