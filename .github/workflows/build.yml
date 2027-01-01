@@ -30,7 +30,7 @@ jobs:
             --manifest AndroidManifest.xml \
             --min-sdk-version 26 --target-sdk-version 34 \
             --version-code 1 --version-name 0.1.0 \
-            build/res/*.flat
+            build/res/*.flat 2>build/link.err || { echo "::error::$(cat build/link.err)"; exit 1; }
           javac -source 17 -target 17 -cp $AJ -d build/classes \
             src/com/youfly/androidbridge/*.java
           $BT/d8 --lib $AJ --output build/dex \
