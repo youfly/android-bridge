@@ -19,8 +19,8 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Foreground service polling ai-agent for commands (ADB replacement).
- * GET {base}/poll -> {id, action, ...} or 204. Actions:
+ * Foreground service holding an SSE long connection to ai-agent.
+ * GET {base}/stream pushes {id, action, ...}; reconnects on drop. Actions:
  * tap{x,y} swipe{x1,y1,x2,y2,ms} longpress{x,y} global{what}
  * screenshot launch{pkg} clip{text_b64} wake
  * Results posted back as cmd_result / screenshot.
@@ -39,7 +39,7 @@ public class CommandService extends Service {
         startForeground(1, buildNotification());
         if (!running) {
             running = true;
-            new Thread(this::pollLoop).start();
+            new Thread(this::streamLoop).start();
         }
         return START_STICKY;
     }
@@ -63,29 +63,33 @@ public class CommandService extends Service {
         return i > 0 ? url.substring(0, i) : url;
     }
 
-    private void pollLoop() {
+    /** SSE long connection to ai-agent; reconnects with backoff. */
+    private void streamLoop() {
+        long backoff = 1000;
         while (running) {
             try {
                 HttpURLConnection c = (HttpURLConnection)
-                        new URL(base() + "/poll").openConnection();
+                        new URL(base() + "/stream").openConnection();
                 c.setConnectTimeout(5000);
-                c.setReadTimeout(30000);
-                int code = c.getResponseCode();
-                if (code == 200) {
-                    StringBuilder sb = new StringBuilder();
-                    try (BufferedReader r = new BufferedReader(
-                            new InputStreamReader(c.getInputStream(),
-                                    StandardCharsets.UTF_8))) {
-                        String line;
-                        while ((line = r.readLine()) != null) sb.append(line);
+                c.setReadTimeout(45000);  // server pings every 15s
+                if (c.getResponseCode() != 200) throw new Exception("http");
+                backoff = 1000;
+                Log.i(TAG, "stream connected");
+                try (BufferedReader r = new BufferedReader(
+                        new InputStreamReader(c.getInputStream(),
+                                StandardCharsets.UTF_8))) {
+                    String line;
+                    while (running && (line = r.readLine()) != null) {
+                        if (line.startsWith("data: ")) {
+                            execute(new JSONObject(line.substring(6)));
+                        }
                     }
-                    execute(new JSONObject(sb.toString()));
-                } else {
-                    Thread.sleep(1000);
                 }
+                throw new Exception("stream closed");
             } catch (Exception e) {
-                Log.w(TAG, "poll failed: " + e.getMessage());
-                try { Thread.sleep(5000); } catch (InterruptedException ignored) {}
+                Log.w(TAG, "stream failed: " + e.getMessage());
+                try { Thread.sleep(backoff); } catch (InterruptedException ignored) {}
+                backoff = Math.min(backoff * 2, 30000);
             }
         }
     }
