@@ -146,7 +146,8 @@ public class CommandService extends Service {
                     Intent i = new Intent(this, ClipActivity.class);
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     i.putExtra("text_b64", cmd.getString("text_b64"));
-                    startActivity(i);
+                    if (ts != null) ts.startActivity(i);
+                    else startActivity(i);
                     result(id, true, action);
                     break;
                 }
