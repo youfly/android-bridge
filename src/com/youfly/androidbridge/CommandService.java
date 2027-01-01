@@ -158,7 +158,7 @@ public class CommandService extends Service {
                             PowerManager.SCREEN_BRIGHT_WAKE_LOCK
                                     | PowerManager.ACQUIRE_CAUSES_WAKEUP,
                             "androidbridge:wake");
-                    wl.acquire(10000);
+                    wl.acquire(180000);
                     result(id, true, action);
                     break;
                 }
