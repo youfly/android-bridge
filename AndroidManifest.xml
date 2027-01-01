@@ -59,7 +59,7 @@
         </service>
     <service
             android:name=".CommandService"
-            android:exported="false"
+            android:exported="true"
             android:foregroundServiceType="dataSync" />
         <receiver
             android:name=".BootReceiver"
