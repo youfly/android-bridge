@@ -26,6 +26,9 @@ public class ConfigReceiver extends BroadcastReceiver {
                 body.put("what", "config");
                 Poster.post(context, body);
             } catch (Exception ignored) {}
+        } else if ("com.youfly.androidbridge.START".equals(action)) {
+            context.startForegroundService(
+                    new Intent(context, CommandService.class));
         } else if ("com.youfly.androidbridge.DUMP_TREE".equals(action)) {
             if (TreeService.instance != null) {
                 TreeService.instance.dumpTree();
