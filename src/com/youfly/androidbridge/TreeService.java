@@ -119,6 +119,22 @@ public class TreeService extends AccessibilityService {
                     java.nio.charset.StandardCharsets.UTF_8);
             AccessibilityNodeInfo node = findFocus(
                     AccessibilityNodeInfo.FOCUS_INPUT);
+            if (node == null) {
+                AccessibilityNodeInfo root = getRootInActiveWindow();
+                if (root != null) {
+                    java.util.ArrayDeque<AccessibilityNodeInfo> q =
+                            new java.util.ArrayDeque<>();
+                    q.add(root);
+                    while (!q.isEmpty() && node == null) {
+                        AccessibilityNodeInfo n = q.poll();
+                        if (n.isEditable()) node = n;
+                        for (int i = 0; i < n.getChildCount(); i++) {
+                            AccessibilityNodeInfo c = n.getChild(i);
+                            if (c != null) q.add(c);
+                        }
+                    }
+                }
+            }
             if (node == null) return false;
             android.os.Bundle args = new android.os.Bundle();
             args.putCharSequence(
