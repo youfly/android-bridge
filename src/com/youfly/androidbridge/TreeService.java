@@ -112,6 +112,25 @@ public class TreeService extends AccessibilityService {
         }
     }
 
+    public boolean setTextFocused(String b64) {
+        try {
+            String text = new String(android.util.Base64.decode(
+                    b64, android.util.Base64.DEFAULT),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            AccessibilityNodeInfo node = findFocus(
+                    AccessibilityNodeInfo.FOCUS_INPUT);
+            if (node == null) return false;
+            android.os.Bundle args = new android.os.Bundle();
+            args.putCharSequence(
+                    AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                    text);
+            return node.performAction(
+                    AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public boolean pasteFocused() {
         AccessibilityNodeInfo node = findFocus(
                 AccessibilityNodeInfo.FOCUS_INPUT);
