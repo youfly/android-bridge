@@ -12,7 +12,6 @@
         android:allowBackup="false"
         android:usesCleartextTraffic="true">
 
-        <!-- clipboard writer: am start -n .../.ClipActivity --es text_b64 X -->
         <activity
             android:name=".ClipActivity"
             android:exported="true"
@@ -24,7 +23,6 @@
             </intent-filter>
         </activity>
 
-        <!-- config receiver: am broadcast -a com.youfly.androidbridge.CONFIG --es url http://192.168.2.2:8788/notify -->
         <receiver
             android:name=".ConfigReceiver"
             android:exported="true">
@@ -34,7 +32,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- notification listener: WeChat notifications -> POST to ai-agent -->
         <service
             android:name=".NotifyListener"
             android:label="Android Bridge Notify"
@@ -45,7 +42,6 @@
             </intent-filter>
         </service>
 
-        <!-- accessibility: element tree reading for title verification -->
         <service
             android:name=".TreeService"
             android:label="Android Bridge Tree"
