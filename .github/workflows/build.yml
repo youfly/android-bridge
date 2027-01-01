@@ -14,37 +14,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Build APK (no Gradle)
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build APK
         run: |
-          set -eux
-          trap 'echo "::error::FAILED_AT_LINE_$LINENO"' ERR
-          export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" >/dev/null || true
-          BT=$ANDROID_HOME/build-tools/34.0.0
-          AJ=$ANDROID_HOME/platforms/android-34/android.jar
-          mkdir -p build/classes build/dex build/res
-          for f in res/values/strings.xml res/xml/accessibility_config.xml; do
-            $BT/aapt2 compile "$f" -o build/res/
-          done
-          $BT/aapt2 link -o build/base.apk -I $AJ \
-            --manifest AndroidManifest.xml \
-            --min-sdk-version 26 --target-sdk-version 34 \
-            --version-code 1 --version-name 0.1.0 \
-            build/res/*.flat 2>build/link.err || { echo "::error::$(cat build/link.err)"; exit 1; }
-          javac -source 17 -target 17 -cp $AJ -d build/classes \
-            src/com/youfly/androidbridge/*.java
-          $BT/d8 --lib $AJ --output build/dex \
-            build/classes/com/youfly/androidbridge/*.class
-          cd build && zip -j base.apk dex/classes.dex && cd ..
-          $BT/zipalign -f 4 build/base.apk build/aligned.apk
-          keytool -genkeypair -keystore build/debug.keystore \
-            -storepass android -keypass android -alias debug \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=AndroidBridge,O=youfly,C=CN"
-          $BT/apksigner sign --ks build/debug.keystore \
-            --ks-pass pass:android --key-pass pass:android \
-            --out android-bridge.apk build/aligned.apk
-          $BT/apksigner verify android-bridge.apk
+          gradle assembleRelease --no-daemon
+          cp build/outputs/apk/release/*.apk android-bridge.apk
           ls -l android-bridge.apk
       - uses: actions/upload-artifact@v4
         with:
