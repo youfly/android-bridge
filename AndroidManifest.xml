@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.youfly.androidbridge">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:label="Android Bridge"
+        android:theme="@android:style/Theme.Translucent.NoTitleBar"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true">
+
+        <!-- clipboard writer: am start -n .../.ClipActivity --es text_b64 X -->
+        <activity
+            android:name=".ClipActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- config receiver: am broadcast -a com.youfly.androidbridge.CONFIG --es url http://192.168.2.2:8788/notify -->
+        <receiver
+            android:name=".ConfigReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.youfly.androidbridge.CONFIG" />
+                <action android:name="com.youfly.androidbridge.DUMP_TREE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- notification listener: WeChat notifications -> POST to ai-agent -->
+        <service
+            android:name=".NotifyListener"
+            android:label="Android Bridge Notify"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- accessibility: element tree reading for title verification -->
+        <service
+            android:name=".TreeService"
+            android:label="Android Bridge Tree"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_config" />
+        </service>
+    </application>
+</manifest>
