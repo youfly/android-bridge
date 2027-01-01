@@ -94,6 +94,24 @@ public class TreeService extends AccessibilityService {
         return ok[0];
     }
 
+    public boolean setClipboard(String b64) {
+        try {
+            String text = new String(android.util.Base64.decode(
+                    b64, android.util.Base64.DEFAULT),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager)
+                            getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("", text));
+            android.content.ClipData back = cm.getPrimaryClip();
+            return back != null && back.getItemCount() > 0
+                    && text.equals(String.valueOf(
+                            back.getItemAt(0).getText()));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public boolean pasteFocused() {
         AccessibilityNodeInfo node = findFocus(
                 AccessibilityNodeInfo.FOCUS_INPUT);
