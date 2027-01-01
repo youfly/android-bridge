@@ -114,6 +114,10 @@ public class CommandService extends Service {
                     result(id, ts != null && ts.setClipboard(
                             cmd.getString("text_b64")), action);
                     break;
+                case "settext":
+                    result(id, ts != null && ts.setTextFocused(
+                            cmd.getString("text_b64")), action);
+                    break;
                 case "paste":
                     result(id, ts != null && ts.pasteFocused(), action);
                     break;
