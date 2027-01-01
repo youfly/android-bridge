@@ -121,6 +121,11 @@ public class CommandService extends Service {
                 case "launch": {
                     Intent i = getPackageManager().getLaunchIntentForPackage(
                             cmd.getString("pkg"));
+                    if (i == null && "com.tencent.mm".equals(cmd.getString("pkg"))) {
+                        i = new Intent(Intent.ACTION_MAIN);
+                        i.setClassName("com.tencent.mm",
+                                "com.tencent.mm.ui.LauncherUI");
+                    }
                     if (i != null) {
                         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                         startActivity(i);
