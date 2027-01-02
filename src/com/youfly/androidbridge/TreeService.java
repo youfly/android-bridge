@@ -31,6 +31,7 @@ import java.util.concurrent.TimeUnit;
 public class TreeService extends AccessibilityService {
     private static final String TAG = "AndroidBridge";
     public static TreeService instance;
+    private volatile String lastWindow = "";
 
     @Override
     protected void onServiceConnected() {
@@ -40,6 +41,12 @@ public class TreeService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (event.getEventType()
+                == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                && event.getPackageName() != null) {
+            lastWindow = event.getPackageName() + "/"
+                    + event.getClassName();
+        }
     }
 
     @Override
@@ -175,6 +182,7 @@ public class TreeService extends AccessibilityService {
             sb.append(root.getPackageName()).append("/")
                     .append(root.getClassName()).append("\n");
         }
+        sb.append(lastWindow).append("\n");
         return sb.toString();
     }
 
