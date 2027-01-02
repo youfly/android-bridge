@@ -19,7 +19,7 @@ jobs:
           gradle-version: '8.7'
       - uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
+          path: /home/runner/.android/debug.keystore
           key: debug-keystore-v1
       - name: Build APK
         run: |
