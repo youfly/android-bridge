@@ -12,7 +12,21 @@ public class Config {
         return prefs(ctx).getString("url", DEFAULT_URL);
     }
 
+    /** Reject URLs with userinfo (@), non-ASCII or spaces: a stray paste
+     *  into the settings field once corrupted the address this way. */
+    public static boolean validUrl(String url) {
+        if (url == null) return false;
+        if (!url.startsWith("http://") && !url.startsWith("https://"))
+            return false;
+        for (int i = 0; i < url.length(); i++) {
+            char c = url.charAt(i);
+            if (c < 33 || c > 126 || c == '@') return false;
+        }
+        return true;
+    }
+
     public static void setUrl(Context ctx, String url) {
+        if (!validUrl(url)) return;
         prefs(ctx).edit().putString("url", url).apply();
     }
 
