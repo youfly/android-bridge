@@ -159,8 +159,23 @@ public class TreeService extends AccessibilityService {
             return performGlobalAction(GLOBAL_ACTION_HOME);
         } else if ("back".equals(action)) {
             return performGlobalAction(GLOBAL_ACTION_BACK);
+        } else if ("lock".equals(action)) {
+            return performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN);
         }
         return false;
+    }
+
+    /** Foreground package/class per window, newline joined. */
+    public String foreground() {
+        StringBuilder sb = new StringBuilder();
+        for (android.view.accessibility.AccessibilityWindowInfo w
+                : getWindows()) {
+            AccessibilityNodeInfo root = w.getRoot();
+            if (root == null) continue;
+            sb.append(root.getPackageName()).append("/")
+                    .append(root.getClassName()).append("\n");
+        }
+        return sb.toString();
     }
 
     public void screenshot(final String id) {
