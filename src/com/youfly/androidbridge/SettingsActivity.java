@@ -68,6 +68,17 @@ public class SettingsActivity extends Activity {
             }
         });
         root.addView(test);
+
+        TextView shizuku = new TextView(this);
+        shizuku.setText(ShizukuHelper.ready()
+                ? "Shizuku：已授权" : "Shizuku：未授权或未运行");
+        shizuku.setPadding(0, pad, 0, 0);
+        root.addView(shizuku);
+
+        Button auth = new Button(this);
+        auth.setText("授权 Shizuku");
+        auth.setOnClickListener(v -> ShizukuHelper.requestPermission(1));
+        root.addView(auth);
         setContentView(root);
     }
 }
