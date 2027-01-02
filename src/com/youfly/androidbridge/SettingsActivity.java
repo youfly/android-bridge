@@ -41,8 +41,8 @@ public class SettingsActivity extends Activity {
         save.setOnClickListener(v -> {
             String base = input.getText().toString().trim();
             while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
-            if (!base.startsWith("http://") && !base.startsWith("https://")) {
-                Toast.makeText(this, "地址要以 http:// 开头",
+            if (!Config.validUrl(base)) {
+                Toast.makeText(this, "地址格式不对（不能带 @ 或汉字）",
                         Toast.LENGTH_SHORT).show();
                 return;
             }
