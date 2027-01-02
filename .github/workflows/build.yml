@@ -17,6 +17,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore-v1
       - name: Build APK
         run: |
           gradle assembleRelease --no-daemon >build.log 2>&1 || { echo "::error::$(tail -c 1500 build.log | tr '\n' ' ')"; exit 1; }
