@@ -200,6 +200,10 @@ public class CommandService extends Service {
                     result(id, true, action);
                     break;
                 }
+                case "foreground":
+                    result(id, ts != null,
+                            ts != null ? ts.foreground() : "no tree service");
+                    break;
                 case "shell": {
                     org.json.JSONArray a = cmd.getJSONArray("argv");
                     String[] argv = new String[a.length()];
