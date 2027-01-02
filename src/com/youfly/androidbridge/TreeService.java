@@ -43,7 +43,11 @@ public class TreeService extends AccessibilityService {
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event.getEventType()
                 == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-                && event.getPackageName() != null) {
+                && event.getPackageName() != null
+                && !event.getPackageName().toString()
+                        .startsWith("com.android.systemui")
+                && !event.getPackageName().toString()
+                        .contains("inputmethod")) {
             lastWindow = event.getPackageName() + "/"
                     + event.getClassName();
         }
