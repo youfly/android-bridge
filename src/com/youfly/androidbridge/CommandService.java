@@ -200,6 +200,18 @@ public class CommandService extends Service {
                     result(id, true, action);
                     break;
                 }
+                case "shell": {
+                    org.json.JSONArray a = cmd.getJSONArray("argv");
+                    String[] argv = new String[a.length()];
+                    for (int i = 0; i < a.length(); i++) {
+                        argv[i] = a.getString(i);
+                    }
+                    int rc = ShizukuHelper.exec(this, argv);
+                    result(id, rc == 0,
+                            rc == -3 ? "shizuku not ready"
+                                    : "shell rc=" + rc);
+                    break;
+                }
                 default:
                     result(id, false, "unknown action " + action);
             }
